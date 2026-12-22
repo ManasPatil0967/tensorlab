@@ -1,0 +1,80 @@
+#!/bin/sh
+# C++17 on macOS or Linux. Run from the extracted course directory.
+set -eu
+cd "$(dirname "$0")"
+mode=debug
+case "${1:-}" in --san) mode=san; shift;; --fast) mode=fast; shift;; esac
+task=${1:-help}
+cxx=${CXX:-c++}
+dir="build/guided-$mode"
+usage(){
+cat <<'TXT'
+./learn 00              Run the C++ warm-up. No TensorLab code needed.
+./learn bridge          Try vectors, references, callbacks and lifetime.
+./learn 01 ... 22       Use one number to test just that lesson.
+./learn through 10      Check lessons 01 to 10, stopping at first failure.
+./learn stage 1         Run one of the five original test groups.
+./learn mine            Run your personal tests in guided/mine.cpp.
+./learn 23              Train the quadrant network.
+./learn --fast 24       Time your matmul in release mode.
+./learn --fast gemm 127 32   Original standalone benchmark, n and tile.
+./learn 25              Check 01–22, five stages and training.
+./learn oracle          Print the original external comparison inputs/results.
+./learn --san stage 2   Enable AddressSanitizer and UBSan for a command.
+./learn --fast 25       Audit an optimized build.
+Change CXX to select a compiler, e.g. CXX=clang++ ./learn 00.
+TXT
+}
+case "$task" in help|-h|--help) usage; exit;; esac
+command -v "$cxx" >/dev/null || { echo "Cannot find $cxx. Install a C++17 compiler or set CXX." >&2; exit 2; }
+mkdir -p "$dir"
+compile(){
+  name=$1; source=$2; shift 2
+  exe="$dir/$name"
+  # Keep the test driver object when only the student's code changes.
+  set -- -std=c++17 -Wall -Wextra -Wpedantic -Itensorlab "$@"
+  case "$mode" in
+    debug) set -- "$@" -O0 -g;;
+    fast) set -- "$@" -O3 -DNDEBUG;;
+    san) set -- "$@" -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer;;
+  esac
+  tag=$(command -v "$cxx")
+  if [ ! -f "$dir/compiler" ] || [ "$(cat "$dir/compiler")" != "$tag" ]; then
+    printf '%s\n' "$tag" > "$dir/compiler"
+  fi
+  objs=""
+  for src in $source; do
+    obj="$dir/$(basename "$src").o"
+    if [ ! -f "$obj" ] || [ "$src" -nt "$obj" ] || [ tensorlab/tensor.hpp -nt "$obj" ] || [ learn -nt "$obj" ] || [ "$dir/compiler" -nt "$obj" ]; then
+      echo "Compiling $src ($mode)"
+      "$cxx" "$@" -c "$src" -o "$obj.tmp"
+      mv "$obj.tmp" "$obj"
+    fi
+    objs="$objs $obj"
+  done
+  for o in $objs; do
+    if [ ! -x "$exe" ] || [ "$o" -nt "$exe" ]; then
+      "$cxx" "$@" $objs -o "$exe.tmp"
+      mv "$exe.tmp" "$exe"
+      break
+    fi
+  done
+}
+student=tensorlab/starter/tensor.cpp
+checks(){ compile checks "guided/checks.cpp $student"; }
+stages(){ compile stages "tensorlab/tests/tests.cpp $student"; }
+train(){ compile train "tensorlab/tools/train.cpp $student"; "$exe"; }
+case "$task" in
+  bridge) compile bridge guided/bridge.cpp; "$exe";;
+  00|0) compile warmup guided/warmup.cpp; "$exe";;
+  [1-9]|0[1-9]|1[0-9]|2[0-2]) checks; "$exe" "$task";;
+  through) checks; "$exe" "${2:-22}" through;;
+  mine) compile mine "guided/mine.cpp $student"; "$exe";;
+  stage) case "${2:-}" in [1-5]) stages; "$exe" "$2";; *) echo "Use ./learn stage 1 through ./learn stage 5"; exit 2;; esac;;
+  23) train;;
+  24) [ "$mode" = fast ] || echo "Practice run. Use ./learn --fast 24 to report timings."; compile timing "guided/timing.cpp $student"; "$exe";;
+  25) checks; "$exe" 22 through; stages; "$exe"; train; echo 'Core audit passed. Review your own tests and report separately.';;
+  gemm) compile gemm tensorlab/tools/gemm.cpp; "$exe" "${2:-127}" "${3:-32}";;
+  oracle) compile oracle "tensorlab/tools/oracle.cpp $student"; "$exe";;
+  *) usage; exit 2;;
+esac

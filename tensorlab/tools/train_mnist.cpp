@@ -1,0 +1,12 @@
+#include "tensor.hpp"
+#include <fstream>
+#include <sstream>
+#include <iostream>
+#include <algorithm>
+#include <random>
+#include <cmath>
+#include <stdexcept>
+using namespace tl;
+struct Dataset{Data x;std::vector<size_t>y;};
+Dataset read(const char* path){std::ifstream f(path);if(!f)throw std::runtime_error("cannot read dataset");Dataset d;std::string line,s;while(std::getline(f,line)){std::istringstream row(line);if(!std::getline(row,s,','))throw std::runtime_error("missing label");size_t y=std::stoul(s);if(y>9)throw std::runtime_error("label");d.y.push_back(y);for(int i=0;i<784;++i){if(!std::getline(row,s,','))throw std::runtime_error("short row");double v=std::stod(s);if(!(v>=0&&v<=255))throw std::runtime_error("pixel range");d.x.push_back(v/255.);}if(std::getline(row,s,','))throw std::runtime_error("extra pixel");}if(d.y.empty())throw std::runtime_error("empty dataset");return d;}
+int main(int argc,char**argv){try{if(argc<3){std::cerr<<"usage: train_mnist TRAIN.csv TEST.csv [epochs]\n";return 2;}auto tr=read(argv[1]),te=read(argv[2]);int epochs=argc>3?std::stoi(argv[3]):5;if(epochs<1||epochs>100)throw std::runtime_error("epochs 1..100");auto w1=randn({784,64},5,true),b1=zeros({64},true),w2=randn({64,10},6,true),b2=zeros({10},true);for(auto p:{w1,w2}){auto d=p.data();for(auto&v:d)v*=std::sqrt(2./p.shape()[0]);p.set_data(d);}Adam opt({w1,b1,w2,b2},.001);auto forward=[&](const Tensor& x){return matmul(relu(matmul(x,w1)+b1),w2)+b2;};std::vector<size_t>ids(tr.y.size());for(size_t i=0;i<ids.size();++i)ids[i]=i;std::mt19937 g(42);for(int epoch=0;epoch<epochs;++epoch){std::shuffle(ids.begin(),ids.end(),g);double acc=0;for(size_t start=0;start<ids.size();start+=32){Data x;std::vector<size_t>y;for(size_t i=start;i<std::min(start+32,ids.size());++i){auto k=ids[i];x.insert(x.end(),tr.x.begin()+k*784,tr.x.begin()+(k+1)*784);y.push_back(tr.y[k]);}opt.zero_grad();{auto l=cross_entropy(forward(Tensor({y.size(),784},x)),y);acc+=l.data()[0]*y.size();l.backward();}opt.step();}std::cout<<"epoch "<<epoch+1<<" loss "<<acc/tr.y.size()<<'\n';}size_t hit=0;for(size_t start=0;start<te.y.size();start+=32){size_t end=std::min(start+32,te.y.size());auto z=forward(Tensor({end-start,784},Data(te.x.begin()+start*784,te.x.begin()+end*784)));for(size_t i=0;i<end-start;++i){auto lo=z.data().begin()+i*10;hit+=size_t(std::max_element(lo,lo+10)-lo)==te.y[start+i];}}std::cout<<"held_out_accuracy "<<double(hit)/te.y.size()<<'\n';}catch(const std::exception&e){std::cerr<<e.what()<<'\n';return 1;}}
