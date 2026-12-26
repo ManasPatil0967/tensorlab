@@ -1,14 +1,50 @@
 #include "tensor.hpp"
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <iostream>
+#include <stddef.h>
 #include <stdexcept>
 #include <utility>
+#include <numeric>
+#include <limits>
+#include <math.h>
 namespace tl {
 // Stage 1: design Node storage, checked shapes and ownership.
 struct Node {};
 [[noreturn]] static void todo(){throw std::logic_error("TODO: implement this TensorLab function");}
-size_t numel(const Shape&){todo();}
-Shape strides(const Shape&){todo();}
-Tensor::Tensor(std::shared_ptr<Node> p):p_(std::move(p)){}
-Tensor::Tensor(Shape,Data,bool){todo();}
+// 01, 02
+size_t numel(const Shape& arr){
+    size_t M = std::numeric_limits<size_t>::max();
+    size_t n = 1;
+    for (size_t i = 0; i < arr.size(); i++) {
+        if (arr[i] == 0) {
+            throw std::invalid_argument("Invalid Dimension. Division by zero!");
+        }
+        if (n > M/arr[i]) {
+            throw std::overflow_error("Integer Overflow!");
+        }
+        n *= arr[i];
+    }
+    return n;
+}
+// 03
+Shape strides(const Shape& arr){
+    Shape strides_arr(arr.size(), 1);
+    size_t arr_size = arr.size(); 
+    numel(arr);
+    for(size_t i = 1; i < arr_size; i++) {
+        strides_arr[arr_size - i - 1] = strides_arr[arr_size - i] * arr[arr_size - i];
+    }
+    return strides_arr;
+}
+// 04
+Tensor::Tensor(std::shared_ptr<Node> p):p_(std::move(p)){
+    
+}
+Tensor::Tensor(Shape,Data,bool) {
+    
+}
 const Shape& Tensor::shape()const{todo();}
 const Data& Tensor::data()const{todo();}
 const Data& Tensor::grad()const{todo();}

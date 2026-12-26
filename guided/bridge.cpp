@@ -11,10 +11,10 @@ std::function<double(double)> calibration(double gain) {
     return [gain](double sample) { return sample * gain; };
 }
 int main() {
-    Row first(3, 1.0);
-    Row second{3, 1.0};
+    Row first(5, 1.0);
+    Row second{5, 1.0};
     Row empty;
-    empty.reserve(3);
+    empty.reserve(5);
     std::cout << "sizes " << first.size() << ' ' << second.size()
               << ' ' << empty.size() << '\n';
 

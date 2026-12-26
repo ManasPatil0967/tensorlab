@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 mode=debug
 case "${1:-}" in --san) mode=san; shift;; --fast) mode=fast; shift;; esac
 task=${1:-help}
-cxx=${CXX:-c++}
+cxx=${CXX:-clang++}
 dir="build/guided-$mode"
 usage(){
 cat <<'TXT'

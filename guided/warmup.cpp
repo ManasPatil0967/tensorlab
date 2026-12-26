@@ -6,7 +6,7 @@ int main() {
     using Row = std::vector<double>;
     Row signal{3, 5, 8};
     auto copy = signal;
-    auto& alias = signal;
+    auto alias = signal;
     auto owner = std::make_shared<Row>(signal);
     auto second = owner;
 

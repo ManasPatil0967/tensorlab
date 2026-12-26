@@ -1,0 +1,24 @@
+╰─$ ./learn through 02               
+Compiling tensorlab/starter/tensor.cpp (debug)
+In file included from tensorlab/starter/tensor.cpp:1:
+tensorlab/tensor.hpp:43:34: warning: private field 'lr_' is not used [-Wunused-private-field]
+   43 |   std::vector<Tensor> p_; double lr_;
+      |                                  ^
+tensorlab/tensor.hpp:50:10: warning: private field 'lr_' is not used [-Wunused-private-field]
+   50 |   double lr_,b1_,b2_,eps_; size_t t_=0;
+      |          ^
+tensorlab/tensor.hpp:50:14: warning: private field 'b1_' is not used [-Wunused-private-field]
+   50 |   double lr_,b1_,b2_,eps_; size_t t_=0;
+      |              ^
+tensorlab/tensor.hpp:50:18: warning: private field 'b2_' is not used [-Wunused-private-field]
+   50 |   double lr_,b1_,b2_,eps_; size_t t_=0;
+      |                  ^
+tensorlab/tensor.hpp:50:22: warning: private field 'eps_' is not used [-Wunused-private-field]
+   50 |   double lr_,b1_,b2_,eps_; size_t t_=0;
+      |                      ^
+tensorlab/tensor.hpp:50:35: warning: private field 't_' is not used [-Wunused-private-field]
+   50 |   double lr_,b1_,b2_,eps_; size_t t_=0;
+      |                                   ^
+6 warnings generated.
+PASS 01
+PASS 02
