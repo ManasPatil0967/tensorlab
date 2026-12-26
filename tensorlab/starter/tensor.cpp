@@ -54,14 +54,14 @@ Tensor::Tensor(std::shared_ptr<Node> p):p_(std::move(p)){
         throw std::invalid_argument("Null Node");
     }
 }
-Tensor::Tensor(Shape s, Data d, bool r_q) : p_(std::make_shared<Node>()) {
-    if (numel(s)!= d.size()) {
+Tensor::Tensor(Shape _shape, Data _data, bool _requires_grad) : p_(std::make_shared<Node>()) {
+    if (numel(_shape)!= _data.size()) {
         throw std::invalid_argument("Invalid Size of shape");
     }
-    p_->shape = std::move(s);
-    p_->data = std::move(d);
-    p_->requires_grad = r_q;
-    if(r_q) {
+    p_->shape = std::move(_shape);
+    p_->data = std::move(_data);
+    p_->requires_grad = _requires_grad;
+    if(_requires_grad) {
         p_->grad.assign(p_->data.size(), 0);
     }
 }
@@ -100,13 +100,17 @@ void Tensor::set_data(Data d) {
     }
     p_->data = std::move(d);
 }
-Tensor zeros(const Shape& s, bool b) {
-    Tensor t(s, Data(numel(s), 0),b);
-    return t;
+Tensor zeros(const Shape& shape, bool requires_grad) {
+    return Tensor(shape, Data(numel(shape), 0), requires_grad);
 }
-Tensor randn(const Shape& s, unsigned u, bool b) {
-    Tensor t(s, Data(numel(s), rand_r(&u)), b);
-    return t;
+Tensor randn(const Shape& shape, unsigned seed, bool requires_grad) {
+    Data d(numel(shape));
+    std::mt19937 generator(seed);
+    std::normal_distribution<double> distribution(0.0, 1.0);
+    for (auto& x : d) {
+        x = distribution(generator);
+    }
+    return Tensor(shape, d, requires_grad);
 }
 // Stage 2: elementwise broadcasting, reductions and GEMM.
 Tensor operator+(const Tensor&,const Tensor&){todo();}
